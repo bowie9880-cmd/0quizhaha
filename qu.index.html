@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高階直覺天賦與能量對齊測驗</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Import Maps for React and Libraries -->
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "framer-motion": "https://esm.sh/framer-motion@11.0.3?deps=react@18.2.0,react-dom@18.2.0",
+            "recharts": "https://esm.sh/recharts@2.12.0?deps=react@18.2.0,react-dom@18.2.0",
+            "lucide-react": "https://esm.sh/lucide-react@0.330.0?deps=react@18.2.0"
+        }
+    }
+    </script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { motion, AnimatePresence } from 'framer-motion';
+        import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts';
+        import { 
+          Eye, Headphones, Heart, Brain, ArrowRight, ArrowLeft, RotateCcw, 
+          Sparkles, Gem, Leaf, Moon, TrendingUp, Activity, CircleDot, 
+          Flame, Droplets, Wind, Anchor, AlertCircle 
+        } from 'lucide-react';
+
+        const QUESTIONS = [
+          { id: 1, type: 'A', text: '我有時會做生動的夢，醒來後還能記得一些具體的場景或顏色。' },
+          { id: 2, type: 'B', text: '有時候，我腦海中會突然冒出某段旋律或一句話，事後發現剛好符合當下狀況。' },
+          { id: 3, type: 'C', text: '視當下的狀態而定，我有時一走進某個空間，就能隱約感覺到那裡的「氣氛」是好是壞。' },
+          { id: 4, type: 'D', text: '我偶爾會經歷「靈光一閃」，突然就懂了某件事的邏輯，雖然說不出是怎麼推論出來的。' },
+          { id: 5, type: 'E', text: '當我對某件事感到不安時，我會不斷在腦中「預演」最壞的情況，並覺得這是一種直覺警告。' },
+          
+          { id: 6, type: 'A', text: '聽別人說故事時，我的腦海中會自然浮現相對應的畫面。' },
+          { id: 7, type: 'B', text: '我習慣在腦中與自己對話，偶爾會突然「聽」到一個不屬於我平常思考邏輯的靈感。' },
+          { id: 8, type: 'C', text: '當我遇到某些特定的人事物時，身體偶爾會有直覺反應（例如突然起雞皮疙瘩或胸悶）。' },
+          { id: 9, type: 'D', text: '滿多時候，我能在第一時間直覺判斷一個人是否真誠，而且事後證明通常是對的。' },
+          { id: 10, type: 'E', text: '我習慣透過算命、抽卡或通靈得到「保證」，如果結果不如預期，我會反覆測到滿意為止。' },
+
+          { id: 11, type: 'A', text: '我對周遭環境的視覺細節（如顏色搭配、別人的微表情）通常滿有感覺的。' },
+          { id: 12, type: 'B', text: '我對聲音的感受力滿強的，特定的音樂或噪音會極大程度地影響我的情緒。' },
+          { id: 13, type: 'C', text: '如果我當下比較疲累，在人多的地方待久了，很容易覺得自己的能量被消耗。' },
+          { id: 14, type: 'D', text: '我喜歡吸收有系統的知識，而且通常能滿快地從一堆資訊中抓到重點或規律。' },
+          { id: 15, type: 'E', text: '我對別人的情緒極度敏感，一旦發現別人生氣或難過，我就會覺得自己有責任去安撫他們。' },
+
+          { id: 16, type: 'A', text: '閉上眼睛時，我偶爾能看到光暈、幾何圖形，或像電影般的短暫畫面。' },
+          { id: 17, type: 'B', text: '在安靜的環境中，我偶爾會聽到耳鳴（非醫學原因）、嗡嗡聲，或彷彿有人在叫我。' },
+          { id: 18, type: 'C', text: '我經常能「同理」別人的感受，甚至有時會分不清這是我的情緒，還是別人的情緒。' },
+          { id: 19, type: 'D', text: '當別人還在解釋某件事時，我腦中經常會出現「我早就知道了」的篤定感。' },
+          { id: 20, type: 'E', text: '當我接收到所謂的「直覺」時，它通常伴隨著強烈的急迫感、焦慮感或心跳加速。' }
+        ];
+
+        const RESULT_DATA = {
+          A: {
+            title: '靈視力 (Clairvoyance)',
+            icon: <Eye className="w-6 h-6 text-purple-400" />,
+            color: '#a855f7',
+            chakra: '眉心輪 (Third Eye)',
+            element: '光與火 (Light / Fire)',
+            elementIcon: <Flame className="w-4 h-4 text-orange-400" />,
+            description: '你透過內在視覺、符號、顏色接收訊息。你的右腦圖像處理能力極佳，擁有強大的顯化與視覺化潛力。',
+            crystals: '紫水晶 (開啟眉心輪)、青金石 (提升直覺畫面)、白水晶 (淨化視覺管道)。',
+            herbs: '艾草 (增強夢境清晰度)、小米草 (靈視開啟)、薰衣草 (放鬆腦神經)。',
+            rituals: '燭火凝視冥想 (Scrying)、記錄夢境日記、塔羅與神諭卡視覺解讀。',
+            enhancement: '練習「視覺化冥想」。閉上眼，在腦海中建構一顆蘋果的形狀、顏色、光影，越清晰越好。這能鍛鍊你的第三眼肌肉。',
+            shadow: '過度活躍時容易陷入幻想、脫離現實，或將內心的恐懼投射為可怕的畫面（自己嚇自己）。',
+            grounding: '專注於當下的物理環境，練習「5-4-3-2-1 感官接地法」，多接觸泥土與大自然，將能量往下引導。',
+            discernment: '【守護提醒】真實的靈視畫面通常是「一閃而過、平靜且中立」的；若畫面伴隨強烈恐懼，通常是大腦的焦慮投射。'
+          },
+          B: {
+            title: '靈聽力 (Clairaudience)',
+            icon: <Headphones className="w-6 h-6 text-blue-400" />,
+            color: '#3b82f6',
+            chakra: '喉輪 (Throat Chakra)',
+            element: '聲音與以太 (Sound / Ether)',
+            elementIcon: <Wind className="w-4 h-4 text-sky-400" />,
+            description: '你透過聲音、文字、旋律、內在對話接收訊息。你對「頻率與波」最為敏感，是天生的傳訊者。',
+            crystals: '天青石 (連結天使頻率)、藍紋瑪瑙 (平靜心智聲音)、方鈉石 (喉輪與表達)。',
+            herbs: '洋甘菊 (平靜神經以利接收)、月桂葉 (增強靈性訊息)、鼠尾草。',
+            rituals: '頌缽音療、梵唱 (Mantra) 靜心、自動書寫 (Automatic Writing)。',
+            enhancement: '練習「主動傾聽」。在大自然中閉上眼，試著分辨出 5 種不同的聲音層次（風聲、鳥鳴、遠處的車聲）。這能調頻你的靈聽天線。',
+            shadow: '當能量阻塞或過度時，容易因為腦中聲音過多導致失眠、自我批判，或難以專注於現實對話。',
+            grounding: '進行「聲音排毒」，每天安排15分鐘的絕對靜音時間；或聆聽低頻的頌缽、棕色噪音來穩定神經系統。',
+            discernment: '【守護提醒】來自高我的指引通常是「簡短、充滿愛與平靜」的；如果聲音不斷鬼打牆或充滿批判，那只是大腦的碎碎念。'
+          },
+          C: {
+            title: '靈感力 (Clairsentience)',
+            icon: <Heart className="w-6 h-6 text-pink-400" />,
+            color: '#ec4899',
+            chakra: '心輪 / 太陽神經叢 (Heart / Solar Plexus)',
+            element: '水 (Water)',
+            elementIcon: <Droplets className="w-4 h-4 text-blue-400" />,
+            description: '你透過身體感覺、情緒共振、觸覺來接收能量。你是典型的高敏感族群或共情者，身體就是你的天線。',
+            crystals: '粉晶 (溫和療癒心輪)、黑碧璽 (吸收負能量)、拉長石 (建立能量保護罩)。',
+            herbs: '玫瑰 (提升心輪頻率)、西洋蓍草 (建立能量邊界)、聖木 (淨化氣場)。',
+            rituals: '海鹽淨化浴、大自然赤腳接地 (Earthing)、靈氣療癒 (Reiki)。',
+            enhancement: '練習「身體掃描冥想」。每天花 10 分鐘感受身體每個部位的緊繃與放鬆，學會區分「自己的情緒」與「外在環境的能量」。',
+            shadow: '容易成為能量吸血鬼的目標，導致情緒過載（Empath Burnout）、缺乏個人邊界，把別人的問題當成自己的。',
+            grounding: '出門前想像自己被一顆半透明的光球包圍（建立能量邊界）；定期使用海鹽泡澡，淨化吸收來的渾濁能量。',
+            discernment: '【守護提醒】真正的靈感力是「感知到」情緒但不被捲入。若感受到他人情緒後伴隨強烈焦慮與拯救欲，請先回到自身進行接地。'
+          },
+          D: {
+            title: '靈知力 (Claircognizance)',
+            icon: <Brain className="w-6 h-6 text-emerald-400" />,
+            color: '#10b981',
+            chakra: '頂輪 (Crown Chakra)',
+            element: '宇宙意識 / 風 (Akasha / Air)',
+            elementIcon: <Sparkles className="w-4 h-4 text-violet-400" />,
+            description: '你像電腦下載資料一樣，瞬間獲得「絕對的確信感」，不依賴畫面或聲音。你擁有極高的內在智慧與邏輯洞察。',
+            crystals: '螢石 (清理思緒混亂)、透石膏 (連結頂輪與高我)、黃水晶 (增強自信與顯化)。',
+            herbs: '迷迭香 (活化記憶與心智)、薄荷 (思緒清晰)、乳香 (提升靈性維度)。',
+            rituals: '研究神秘學系統 (占星、人類圖、卡巴拉)、印記魔法 (Sigil Magic)。',
+            enhancement: '練習「正念觀察」。當「靈光一閃」的念頭出現時，不要立刻用邏輯去否定它，先記錄下來，事後再驗證，建立對自己直覺的信任感。',
+            shadow: '過度依賴頂輪容易導致靈性傲慢、過度理性化，或是頭重腳輕、忽視身體與現實生活的需求。',
+            grounding: '進行高強度的體能運動（如重訓、跑步），將能量從頭部引導回海底輪；多吃根莖類食物以增強與大地的連結。',
+            discernment: '【守護提醒】真正的靈知是一種「平靜的篤定」，不需要強迫別人相信；若帶有優越感或急於證明自己，則可能落入靈性傲慢。'
+          }
+        };
+
+        const ANSWER_OPTIONS = [
+          { score: 1, label: '完全不符合' },
+          { score: 2, label: '偶爾會這樣' },
+          { score: 3, label: '一半一半' },
+          { score: 4, label: '滿常發生的' },
+          { score: 5, label: '這簡直是我' }
+        ];
+
+        function SpiritualAlignmentQuiz() {
+          const [step, setStep] = useState('intro');
+          const [currentQ, setCurrentQ] = useState(0);
+          const [answers, setAnswers] = useState({});
+
+          const handleStart = () => {
+            setStep('quiz');
+            setCurrentQ(0);
+            setAnswers({});
+          };
+
+          const handleAnswer = (score) => {
+            const newAnswers = { ...answers, [QUESTIONS[currentQ].id]: score };
+            setAnswers(newAnswers);
+            
+            setTimeout(() => {
+              if (currentQ < QUESTIONS.length - 1) {
+                setCurrentQ(currentQ + 1);
+              } else {
+                setStep('result');
+              }
+            }, 250);
+          };
+
+          const handlePrevious = () => {
+            if (currentQ > 0) {
+              setCurrentQ(currentQ - 1);
+            }
+          };
+
+          const resetQuiz = () => {
+            setStep('intro');
+            setAnswers({});
+            setCurrentQ(0);
+          };
+
+          const results = useMemo(() => {
+            if (step !== 'result') return null;
+            
+            const scores = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+            QUESTIONS.forEach(q => {
+              if (answers[q.id]) {
+                scores[q.type] += answers[q.id];
+              }
+            });
+
+            const chartData = [
+              { subject: '靈視力', A: scores.A, fullMark: 20 },
+              { subject: '靈聽力', A: scores.B, fullMark: 20 },
+              { subject: '靈感力', A: scores.C, fullMark: 20 },
+              { subject: '靈知力', A: scores.D, fullMark: 20 },
+            ];
+
+            const talentScores = { A: scores.A, B: scores.B, C: scores.C, D: scores.D };
+            const sortedTypes = Object.keys(talentScores).sort((a, b) => talentScores[b] - talentScores[a]);
+            const primaryType = sortedTypes[0];
+
+            const clarityPercentage = 100 - Math.round(((scores.E - 4) / 16) * 100);
+
+            return { scores, chartData, primaryType, clarityPercentage };
+          }, [answers, step]);
+
+          return (
+            <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-indigo-500/30 flex items-center justify-center p-4">
+              <div className="w-full max-w-6xl bg-slate-900/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-800 overflow-hidden relative">
+                
+                <div className="absolute -top-1/2 -left-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-1/2 -right-1/4 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
+
+                <div className="relative z-10 p-6 md:p-10 flex flex-col">
+                  <AnimatePresence mode="wait">
+                    
+                    {/* --- 歡迎畫面 --- */}
+                    {step === 'intro' && (
+                      <motion.div
+                        key="intro"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        className="flex-1 flex flex-col items-center justify-center text-center space-y-8 py-16"
+                      >
+                        <div className="relative">
+                          <div className="absolute inset-0 bg-indigo-500 blur-xl opacity-20 rounded-full"></div>
+                          <div className="w-24 h-24 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-3xl flex items-center justify-center shadow-2xl relative z-10">
+                            <Sparkles className="w-12 h-12 text-indigo-400" />
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-4">
+                          <h1 className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-emerald-300 pb-2">
+                            高階直覺天賦與能量對齊測驗
+                          </h1>
+                          <p className="text-slate-400 max-w-2xl mx-auto text-lg leading-relaxed">
+                            結合脈輪系統與元素對應，本測驗將幫助你發掘核心的超感知覺（Clair-senses）。我們將為你配對專屬的水晶、魔法與接地保護機制，引導你安全地踏上靈性提升之路。
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={handleStart}
+                          className="mt-8 px-10 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-full font-bold text-lg transition-all transform hover:scale-105 shadow-2xl shadow-indigo-500/30 flex items-center gap-3"
+                        >
+                          開啟探索之旅 <ArrowRight className="w-5 h-5" />
+                        </button>
+                      </motion.div>
+                    )}
+
+                    {/* --- 測驗畫面 --- */}
+                    {step === 'quiz' && (
+                      <motion.div
+                        key="quiz"
+                        initial={{ opacity: 0, x: 50 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -50 }}
+                        className="flex-1 flex flex-col py-8"
+                      >
+                        <div className="mb-10">
+                          <div className="flex justify-between text-sm text-slate-500 mb-3 font-medium">
+                            <span>靈性覺察 {currentQ + 1} / {QUESTIONS.length}</span>
+                          </div>
+                          <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <motion.div 
+                              className="h-full bg-gradient-to-r from-indigo-500 to-purple-500"
+                              initial={{ width: 0 }}
+                              animate={{ width: `${((currentQ + 1) / QUESTIONS.length) * 100}%` }}
+                              transition={{ duration: 0.4, ease: "easeOut" }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* 修改點：將 min-h-40 改為 min-h-48 以穩定高度，避免按鈕跳動 */}
+                        <div className="flex-1 flex flex-col justify-center min-h-48 mb-10">
+                          {/* 修改點：移除了 y: 10 的垂直動畫，改為純粹的淡入效果 */}
+                          <motion.h2 
+                            key={currentQ}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.3, ease: "easeInOut" }}
+                            className="text-2xl md:text-3xl font-medium text-slate-100 leading-relaxed text-center px-4"
+                          >
+                            {QUESTIONS[currentQ].text}
+                          </motion.h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-12">
+                          {ANSWER_OPTIONS.map((btn) => {
+                            const isSelected = answers[QUESTIONS[currentQ].id] === btn.score;
+                            return (
+                              <button
+                                key={btn.score}
+                                onClick={() => handleAnswer(btn.score)}
+                                className={`py-5 px-2 rounded-2xl border transition-all flex flex-col items-center gap-3 group
+                                  ${isSelected 
+                                    ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300 transform scale-105 shadow-lg shadow-indigo-500/20' 
+                                    : 'bg-slate-800/40 border-slate-700 text-slate-400 hover:bg-slate-800 hover:border-slate-500'}`}
+                              >
+                                <span className={`text-2xl font-bold ${isSelected ? 'opacity-100' : 'opacity-40 group-hover:opacity-70'}`}>
+                                  {btn.score}
+                                </span>
+                                <span className="text-sm font-medium">{btn.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex justify-between mt-auto">
+                          <button
+                            onClick={handlePrevious}
+                            disabled={currentQ === 0}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${currentQ === 0 ? 'text-slate-700 cursor-not-allowed' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+                          >
+                            <ArrowLeft className="w-4 h-4" /> 回到上一題
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* --- 結果畫面 --- */}
+                    {step === 'result' && results && (
+                      <motion.div
+                        key="result"
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="flex-1 flex flex-col py-4"
+                      >
+                        <div className="text-center mb-8">
+                          <h2 className="text-3xl font-bold mb-2 text-white">你的專屬能量解析</h2>
+                          <p className="text-slate-400">整合脈輪與元素，找到最適合你的魔法與保護機制</p>
+                        </div>
+
+                        <div className="flex flex-col lg:flex-row gap-8 items-start">
+                          
+                          <div className="w-full lg:w-4/12 space-y-6">
+                            <div className="h-72 bg-slate-900/50 rounded-3xl border border-slate-800 p-4 relative overflow-hidden">
+                              <div className="absolute inset-0 bg-gradient-to-b from-transparent to-slate-900/50 pointer-events-none" />
+                              <ResponsiveContainer width="100%" height="100%">
+                                <RadarChart cx="50%" cy="50%" outerRadius="65%" data={results.chartData}>
+                                  <PolarGrid stroke="#334155" />
+                                  <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 13, fontWeight: 500 }} />
+                                  <PolarRadiusAxis angle={30} domain={[0, 20]} tick={false} axisLine={false} />
+                                  <Radar name="天賦分數" dataKey="A" stroke={RESULT_DATA[results.primaryType].color} strokeWidth={2} fill={RESULT_DATA[results.primaryType].color} fillOpacity={0.3} />
+                                </RadarChart>
+                              </ResponsiveContainer>
+                            </div>
+
+                            <div className="bg-slate-800/40 p-6 rounded-3xl border border-slate-700/50">
+                              <div className="flex justify-between items-end mb-3">
+                                <h4 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+                                  <Activity className="w-4 h-4 text-emerald-400" /> 當前能量澄澈度
+                                </h4>
+                                <span className={`text-xl font-bold ${results.clarityPercentage >= 75 ? 'text-emerald-400' : results.clarityPercentage >= 45 ? 'text-amber-400' : 'text-rose-400'}`}>
+                                  {results.clarityPercentage}%
+                                </span>
+                              </div>
+                              <div className="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-4">
+                                <motion.div 
+                                  className={`h-full ${results.clarityPercentage >= 75 ? 'bg-emerald-500' : results.clarityPercentage >= 45 ? 'bg-amber-500' : 'bg-rose-500'}`}
+                                  initial={{ width: 0 }}
+                                  animate={{ width: `${results.clarityPercentage}%` }}
+                                  transition={{ duration: 1.2, delay: 0.3, ease: "easeOut" }}
+                                />
+                              </div>
+                              <p className="text-sm text-slate-400 leading-relaxed">
+                                {results.clarityPercentage >= 75 
+                                  ? '✨ 你的能量管道非常清澈穩定！你能夠很好地分辨「大腦的恐懼」與「真實的直覺」，請完全信任你當下接收到的靈感。' 
+                                  : results.clarityPercentage >= 45 
+                                  ? '⚡ 你的直覺力不錯，但偶爾神經系統的波動或外在壓力會干擾你的判斷。建議在進行占卜或解讀前，先做幾次深呼吸。' 
+                                  : '🌱 你的神經系統目前較為緊繃，容易將「焦慮與防衛機制」誤認為直覺。建議暫時放下占卜工具，先進行大自然接地與自我照顧。'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="w-full lg:w-8/12 space-y-4">
+                            
+                            <div className="bg-slate-800/60 p-6 rounded-3xl border border-slate-700">
+                              <div className="flex items-center gap-3 mb-4">
+                                <div className="p-2 bg-slate-900 rounded-xl border border-slate-700">
+                                  {RESULT_DATA[results.primaryType].icon}
+                                </div>
+                                <h3 className="text-2xl font-bold text-white">
+                                  主導天賦：{RESULT_DATA[results.primaryType].title}
+                                </h3>
+                              </div>
+                              
+                              <div className="flex flex-wrap gap-3 mb-4">
+                                <span className="px-3 py-1.5 bg-slate-900/80 border border-slate-700 rounded-full text-xs font-medium flex items-center gap-1.5 text-slate-300">
+                                  <CircleDot className="w-4 h-4 text-indigo-400" /> 對應脈輪：{RESULT_DATA[results.primaryType].chakra}
+                                </span>
+                                <span className="px-3 py-1.5 bg-slate-900/80 border border-slate-700 rounded-full text-xs font-medium flex items-center gap-1.5 text-slate-300">
+                                  {RESULT_DATA[results.primaryType].elementIcon} 能量元素：{RESULT_DATA[results.primaryType].element}
+                                </span>
+                              </div>
+
+                              <p className="text-slate-300 text-base leading-relaxed mb-4">
+                                {RESULT_DATA[results.primaryType].description}
+                              </p>
+                              <div className="p-3 bg-indigo-950/30 border border-indigo-900/50 rounded-xl text-sm text-indigo-200/90">
+                                {RESULT_DATA[results.primaryType].discernment}
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              
+                              <div className="bg-slate-800/40 p-5 rounded-2xl border border-slate-700/50">
+                                <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2 mb-2">
+                                  <Gem className="w-4 h-4 text-cyan-400" /> 契合水晶
+                                </h4>
+                                <p className="text-sm text-slate-400 leading-relaxed">
+                                  {RESULT_DATA[results.primaryType].crystals}
+                                </p>
+                              </div>
+                              
+                              <div className="bg-slate-800/40 p-5 rounded-2xl border border-slate-700/50">
+                                <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2 mb-2">
+                                  <Leaf className="w-4 h-4 text-emerald-400" /> 草藥與植物魔法
+                                </h4>
+                                <p className="text-sm text-slate-400 leading-relaxed">
+                                  {RESULT_DATA[results.primaryType].herbs}
+                                </p>
+                              </div>
+
+                              <div className="bg-slate-800/40 p-5 rounded-2xl border border-slate-700/50">
+                                <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2 mb-2">
+                                  <Moon className="w-4 h-4 text-purple-400" /> 推薦儀式與系統
+                                </h4>
+                                <p className="text-sm text-slate-400 leading-relaxed">
+                                  {RESULT_DATA[results.primaryType].rituals}
+                                </p>
+                              </div>
+
+                              <div className="bg-slate-800/40 p-5 rounded-2xl border border-slate-700/50">
+                                <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2 mb-2">
+                                  <TrendingUp className="w-4 h-4 text-rose-400" /> 如何進階提升
+                                </h4>
+                                <p className="text-sm text-slate-400 leading-relaxed">
+                                  {RESULT_DATA[results.primaryType].enhancement}
+                                </p>
+                              </div>
+
+                              <div className="bg-slate-800/40 p-5 rounded-2xl border border-slate-700/50">
+                                <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2 mb-2">
+                                  <AlertCircle className="w-4 h-4 text-amber-400" /> 陰暗面與過度活躍
+                                </h4>
+                                <p className="text-sm text-slate-400 leading-relaxed">
+                                  {RESULT_DATA[results.primaryType].shadow}
+                                </p>
+                              </div>
+
+                              <div className="bg-slate-800/40 p-5 rounded-2xl border border-slate-700/50">
+                                <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2 mb-2">
+                                  <Anchor className="w-4 h-4 text-indigo-400" /> 專屬接地與保護
+                                </h4>
+                                <p className="text-sm text-slate-400 leading-relaxed">
+                                  {RESULT_DATA[results.primaryType].grounding}
+                                </p>
+                              </div>
+
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-12 text-center">
+                          <button
+                            onClick={resetQuiz}
+                            className="inline-flex items-center gap-2 px-8 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-full font-medium transition-colors border border-slate-600 shadow-lg"
+                          >
+                            <RotateCcw className="w-4 h-4" /> 重新探索
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<SpiritualAlignmentQuiz />);
+    </script>
+</body>
+</html>
